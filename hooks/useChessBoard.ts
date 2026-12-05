@@ -44,6 +44,17 @@ const MAX_HISTORY = 100
 /** „Aufbauen“: Figuren frei setzen, verschieben, entfernen. „Spielen“: nur regelkonforme Züge der Seite am Zug. */
 export type BoardMode = 'setup' | 'play'
 
+/** Brettzustand zum Speichern im Browser, damit die App nach einem Neuladen dort weitermacht. */
+export interface SavedBoard {
+  squares: Board
+  turn: 'w' | 'b'
+  castling: { K: boolean; Q: boolean; k: boolean; q: boolean }
+  enPassant: string
+  mode: BoardMode
+  orientation: 'white' | 'black'
+  history: PositionSnapshot[]
+}
+
 export function useChessBoard() {
   const [squares, setSquares] = useState<Board>({})
   const [turn, setTurn] = useState<'w' | 'b'>('w')
@@ -297,6 +308,30 @@ export function useChessBoard() {
     setOrientation('white')
   }
 
+  /** Aktueller Stand zum Speichern. */
+  const snapshot = (): SavedBoard => ({
+    squares, turn, castling, enPassant, mode, orientation, history: historyRef.current,
+  })
+
+  /** Stellt einen gespeicherten Stand wieder her. Gibt false zurück, wenn die Daten unbrauchbar sind. */
+  const restore = (saved: Partial<SavedBoard> | null | undefined): boolean => {
+    if (!saved || typeof saved.squares !== 'object' || saved.squares === null) return false
+    if (saved.turn !== 'w' && saved.turn !== 'b') return false
+    const c = saved.castling
+    setSquares(saved.squares)
+    setTurn(saved.turn)
+    setCastling({ K: !!c?.K, Q: !!c?.Q, k: !!c?.k, q: !!c?.q })
+    setEnPassant(typeof saved.enPassant === 'string' ? saved.enPassant : '')
+    setModeState(saved.mode === 'setup' ? 'setup' : 'play')
+    setOrientation(saved.orientation === 'black' ? 'black' : 'white')
+    historyRef.current = Array.isArray(saved.history) ? saved.history.slice(-MAX_HISTORY) : []
+    setHistoryLength(historyRef.current.length)
+    setSelectedSquare(null)
+    setEditTool(null)
+    setValidationErrors([])
+    return true
+  }
+
   /** Returns true on success, false on validation failure */
   const handleFenImport = (fenOverride?: string): boolean => {
     const input = (fenOverride ?? fenInput).trim().replace(/\s+/g, ' ')
@@ -365,5 +400,7 @@ export function useChessBoard() {
     resetBoard,
     handleManualSetup,
     handleFenImport,
+    snapshot,
+    restore,
   }
 }

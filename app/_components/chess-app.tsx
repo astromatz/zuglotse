@@ -12,6 +12,7 @@ import {
   ChevronDown,
   Code2,
   Compass,
+  Copy,
   Cpu,
   Download,
   History,
@@ -52,6 +53,8 @@ import { FenDialog } from '@/components/chess/FenDialog'
 import { HistoryDialog } from '@/components/chess/HistoryDialog'
 
 const PREFERENCES_KEY = 'zuglotse_preferences_v1'
+// Letzte Stellung samt Zügen; beim nächsten Öffnen geht es dort weiter.
+const BOARD_KEY = 'zuglotse_board_v1'
 type Step = 'start' | 'work'
 
 export default function ChessApp() {
@@ -67,6 +70,8 @@ export default function ChessApp() {
   const [fenOpen, setFenOpen] = useState(false)
   const [showHistory, setShowHistory] = useState(false)
   const [recognizing, setRecognizing] = useState(false)
+  // Erst nach dem Laden des gespeicherten Bretts wird gespeichert, sonst würde der leere Anfangszustand ihn überschreiben.
+  const [boardRestored, setBoardRestored] = useState(false)
   const [aiSettings, setAiSettings] = useState<AiSettings>({
     mode: 'none',
     provider: 'gemini',
@@ -179,11 +184,26 @@ export default function ChessApp() {
       console.error('Lokale Einstellungen konnten nicht geladen werden:', error)
       setOnboarding(true)
     }
+    try {
+      const saved = JSON.parse(localStorage.getItem(BOARD_KEY) ?? 'null')
+      if (saved?.step === 'work' && board.restore(saved.board)) setStep('work')
+    } catch (error) {
+      console.error('Gespeichertes Brett konnte nicht geladen werden:', error)
+    }
+    setBoardRestored(true)
     return () => {
       stockfish.terminate()
       photoRequestRef.current?.abort()
     }
   }, [])
+
+  // Brett bei jeder Änderung speichern (Züge, Aufbau, Drehen, Wechsel zwischen Start- und Brettansicht).
+  useEffect(() => {
+    if (!boardRestored) return
+    try {
+      localStorage.setItem(BOARD_KEY, JSON.stringify({ step, board: board.snapshot() }))
+    } catch {}
+  }, [boardRestored, step, board.editFen, board.mode, board.orientation, board.canUndo])
 
   const saveSettings = (next: AiSettings) => {
     cancelPhotoRecognition()
@@ -329,9 +349,32 @@ export default function ChessApp() {
     setTimeout(() => URL.revokeObjectURL(url), 1000)
   }
 
-  const exportFen = () => {
-    downloadText(board.editFen, 'stellung.fen')
-    toast.success('FEN exportiert')
+  /** Kopiert Text in die Zwischenablage. Kein Download, daher bleibt die App (und das Brett) im Vordergrund. */
+  const copyText = async (content: string) => {
+    try {
+      await navigator.clipboard.writeText(content)
+      return true
+    } catch {
+      // Fallback für Browser ohne Clipboard-API
+      const ta = document.createElement('textarea')
+      ta.value = content
+      ta.setAttribute('readonly', '')
+      ta.style.position = 'fixed'
+      ta.style.opacity = '0'
+      document.body.appendChild(ta)
+      ta.select()
+      let ok = false
+      try {
+        ok = document.execCommand('copy')
+      } catch {}
+      ta.remove()
+      return ok
+    }
+  }
+
+  const copyFen = async () => {
+    if (await copyText(board.editFen)) toast.success('FEN in die Zwischenablage kopiert')
+    else toast.error('Kopieren nicht möglich – bitte die FEN im Feld „Aktuelle FEN“ markieren und kopieren.')
   }
 
   const exportPgn = () => {
@@ -860,10 +903,10 @@ export default function ChessApp() {
                           <Button
                             variant="secondary"
                             className="min-h-11 rounded-xl"
-                            onClick={exportFen}
+                            onClick={copyFen}
                           >
-                            <Download className="size-4 mr-2" />
-                            FEN exportieren
+                            <Copy className="size-4 mr-2" />
+                            FEN kopieren
                           </Button>
                         </div>
                       </details>
@@ -960,9 +1003,9 @@ export default function ChessApp() {
 
                     {stockfish.analysisProgress >= 100 && (
                       <div className="flex flex-wrap gap-2">
-                        <Button variant="secondary" className="min-h-11 rounded-xl" onClick={exportFen}>
-                          <Download className="size-4 mr-2" />
-                          FEN exportieren
+                        <Button variant="secondary" className="min-h-11 rounded-xl" onClick={copyFen}>
+                          <Copy className="size-4 mr-2" />
+                          FEN kopieren
                         </Button>
                         <Button variant="secondary" className="min-h-11 rounded-xl" onClick={exportPgn}>
                           <Download className="size-4 mr-2" />
