@@ -12,6 +12,7 @@ import {
   ChevronDown,
   Code2,
   Compass,
+  Copy,
   Cpu,
   Download,
   History,
@@ -329,9 +330,32 @@ export default function ChessApp() {
     setTimeout(() => URL.revokeObjectURL(url), 1000)
   }
 
-  const exportFen = () => {
-    downloadText(board.editFen, 'stellung.fen')
-    toast.success('FEN exportiert')
+  /** Kopiert Text in die Zwischenablage. Kein Download, daher bleibt die App (und das Brett) im Vordergrund. */
+  const copyText = async (content: string) => {
+    try {
+      await navigator.clipboard.writeText(content)
+      return true
+    } catch {
+      // Fallback für Browser ohne Clipboard-API
+      const ta = document.createElement('textarea')
+      ta.value = content
+      ta.setAttribute('readonly', '')
+      ta.style.position = 'fixed'
+      ta.style.opacity = '0'
+      document.body.appendChild(ta)
+      ta.select()
+      let ok = false
+      try {
+        ok = document.execCommand('copy')
+      } catch {}
+      ta.remove()
+      return ok
+    }
+  }
+
+  const copyFen = async () => {
+    if (await copyText(board.editFen)) toast.success('FEN in die Zwischenablage kopiert')
+    else toast.error('Kopieren nicht möglich – bitte die FEN im Feld „Aktuelle FEN“ markieren und kopieren.')
   }
 
   const exportPgn = () => {
@@ -860,10 +884,10 @@ export default function ChessApp() {
                           <Button
                             variant="secondary"
                             className="min-h-11 rounded-xl"
-                            onClick={exportFen}
+                            onClick={copyFen}
                           >
-                            <Download className="size-4 mr-2" />
-                            FEN exportieren
+                            <Copy className="size-4 mr-2" />
+                            FEN kopieren
                           </Button>
                         </div>
                       </details>
@@ -960,9 +984,9 @@ export default function ChessApp() {
 
                     {stockfish.analysisProgress >= 100 && (
                       <div className="flex flex-wrap gap-2">
-                        <Button variant="secondary" className="min-h-11 rounded-xl" onClick={exportFen}>
-                          <Download className="size-4 mr-2" />
-                          FEN exportieren
+                        <Button variant="secondary" className="min-h-11 rounded-xl" onClick={copyFen}>
+                          <Copy className="size-4 mr-2" />
+                          FEN kopieren
                         </Button>
                         <Button variant="secondary" className="min-h-11 rounded-xl" onClick={exportPgn}>
                           <Download className="size-4 mr-2" />

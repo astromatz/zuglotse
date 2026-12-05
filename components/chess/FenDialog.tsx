@@ -1,5 +1,6 @@
 'use client'
 
+import { useEffect, useState } from 'react'
 import { Code2, Check, AlertTriangle } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -21,13 +22,40 @@ export function FenDialog({
   validationErrors,
   onSubmit,
 }: FenDialogProps) {
+  // iOS legt die Tastatur über die Seite, statt sie zu verkleinern. Das Fenster sitzt unten
+  // und würde mitsamt Textfeld verdeckt. Daher: Höhe der Tastatur messen und das Fenster darüber setzen.
+  const [keyboard, setKeyboard] = useState<{ offset: number; height: number } | null>(null)
+
+  useEffect(() => {
+    const vv = window.visualViewport
+    if (!open || !vv) return
+    const update = () => {
+      const offset = Math.max(0, window.innerHeight - vv.height - vv.offsetTop)
+      const narrow = window.matchMedia('(max-width: 639px)').matches
+      setKeyboard(narrow && offset > 80 ? { offset, height: vv.height } : null)
+    }
+    update()
+    vv.addEventListener('resize', update)
+    vv.addEventListener('scroll', update)
+    return () => {
+      vv.removeEventListener('resize', update)
+      vv.removeEventListener('scroll', update)
+      setKeyboard(null)
+    }
+  }, [open])
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="zuglotse-sheet">
+      <DialogContent
+        className="zuglotse-sheet"
+        style={keyboard ? { bottom: keyboard.offset, maxHeight: keyboard.height - 12 } : undefined}
+      >
         <DialogHeader className="text-left space-y-3">
-          <span className="zl-icon">
-            <Code2 className="size-6" />
-          </span>
+          {!keyboard && (
+            <span className="zl-icon">
+              <Code2 className="size-6" />
+            </span>
+          )}
           <DialogTitle className="text-2xl font-display">Eine Stellung übernehmen</DialogTitle>
           <DialogDescription>
             Füge die vollständige FEN-Zeichenkette ein. Anschließend kannst du die Stellung auf
@@ -54,6 +82,11 @@ export function FenDialog({
             placeholder="rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
             spellCheck={false}
             autoCapitalize="none"
+            autoCorrect="off"
+            onFocus={(e) => {
+              const field = e.currentTarget
+              setTimeout(() => field.scrollIntoView({ block: 'nearest' }), 350)
+            }}
           />
 
           {validationErrors.length > 0 && (
