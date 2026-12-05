@@ -53,6 +53,8 @@ import { FenDialog } from '@/components/chess/FenDialog'
 import { HistoryDialog } from '@/components/chess/HistoryDialog'
 
 const PREFERENCES_KEY = 'zuglotse_preferences_v1'
+// Letzte Stellung samt Zügen; beim nächsten Öffnen geht es dort weiter.
+const BOARD_KEY = 'zuglotse_board_v1'
 type Step = 'start' | 'work'
 
 export default function ChessApp() {
@@ -68,6 +70,8 @@ export default function ChessApp() {
   const [fenOpen, setFenOpen] = useState(false)
   const [showHistory, setShowHistory] = useState(false)
   const [recognizing, setRecognizing] = useState(false)
+  // Erst nach dem Laden des gespeicherten Bretts wird gespeichert, sonst würde der leere Anfangszustand ihn überschreiben.
+  const [boardRestored, setBoardRestored] = useState(false)
   const [aiSettings, setAiSettings] = useState<AiSettings>({
     mode: 'none',
     provider: 'gemini',
@@ -180,11 +184,26 @@ export default function ChessApp() {
       console.error('Lokale Einstellungen konnten nicht geladen werden:', error)
       setOnboarding(true)
     }
+    try {
+      const saved = JSON.parse(localStorage.getItem(BOARD_KEY) ?? 'null')
+      if (saved?.step === 'work' && board.restore(saved.board)) setStep('work')
+    } catch (error) {
+      console.error('Gespeichertes Brett konnte nicht geladen werden:', error)
+    }
+    setBoardRestored(true)
     return () => {
       stockfish.terminate()
       photoRequestRef.current?.abort()
     }
   }, [])
+
+  // Brett bei jeder Änderung speichern (Züge, Aufbau, Drehen, Wechsel zwischen Start- und Brettansicht).
+  useEffect(() => {
+    if (!boardRestored) return
+    try {
+      localStorage.setItem(BOARD_KEY, JSON.stringify({ step, board: board.snapshot() }))
+    } catch {}
+  }, [boardRestored, step, board.editFen, board.mode, board.orientation, board.canUndo])
 
   const saveSettings = (next: AiSettings) => {
     cancelPhotoRecognition()
