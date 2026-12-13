@@ -5,19 +5,21 @@ import { toast } from 'sonner'
 import { Check, CheckCircle2, Copy, Cpu, ExternalLink, Eye, EyeOff, KeyRound, Loader2, ShieldCheck, Sparkles, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import type { StorageInfo } from '@/lib/storage-info'
 import { DEFAULT_MODELS, KEY_URL, PROVIDER_LABEL, verifyKey, type AiProvider, type AiSettings } from '@/lib/ai-providers'
 
 interface ModeSheetProps {
   open: boolean
   onboarding: boolean
   settings: AiSettings
+  storageInfo?: StorageInfo
   depth: number
   onDepthChange: (depth: number) => void
   onOpenChange: (open: boolean) => void
   onConfirm: (settings: AiSettings) => void
 }
 
-export function ModeSheet({ open, onboarding, settings, depth, onDepthChange, onOpenChange, onConfirm }: ModeSheetProps) {
+export function ModeSheet({ open, onboarding, settings, storageInfo, depth, onDepthChange, onOpenChange, onConfirm }: ModeSheetProps) {
   const [draft, setDraft] = useState<AiSettings>(settings)
   const [showKey, setShowKey] = useState(false)
   const [checking, setChecking] = useState(false)
@@ -172,6 +174,11 @@ export function ModeSheet({ open, onboarding, settings, depth, onDepthChange, on
             </div>
           </div>
           <p className="text-xs text-muted-foreground leading-relaxed flex gap-2"><ShieldCheck className="size-4 shrink-0 mt-0.5" /><span>Dein Schlüssel wird nur in diesem Browser gespeichert und bei jeder KI-Anfrage direkt an {PROVIDER_LABEL[draft.provider]} gesendet – nie an Zuglotse. Fotos und Stellungen gehen zur Auswertung ebenfalls an {PROVIDER_LABEL[draft.provider]}. Eventuelle Kosten rechnet der Anbieter über dein Konto ab.</span></p>
+          {!onboarding && storageInfo?.since && <p className="text-xs text-muted-foreground leading-relaxed" data-testid="storage-info">
+            Speicher dieses Geräts seit {new Date(storageInfo.since).toLocaleDateString('de-DE')}
+            {storageInfo.persisted === true ? ' · dauerhaft' : storageInfo.persisted === false ? ' · kann vom System gelöscht werden' : ''}.
+            {' '}Safari und die Home-Screen-App speichern getrennt.
+          </p>}
         </div>}
         {!onboarding && <label className="flex items-center justify-between gap-4 rounded-2xl bg-muted/50 p-4 text-sm font-medium">
           Suchtiefe
