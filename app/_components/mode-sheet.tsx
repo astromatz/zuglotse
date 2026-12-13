@@ -2,22 +2,25 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
-import { Check, CheckCircle2, Copy, Cpu, ExternalLink, Eye, EyeOff, KeyRound, Loader2, ShieldCheck, Sparkles, Trash2 } from 'lucide-react'
+import { Check, CheckCircle2, Copy, Cpu, ExternalLink, Eye, EyeOff, KeyRound, Loader2, ShieldCheck, Sparkles, Trash2, Download, Upload } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import type { StorageInfo } from '@/lib/storage-info'
+import { applyBackup, createBackup, shareBackup } from '@/lib/backup'
 import { DEFAULT_MODELS, KEY_URL, PROVIDER_LABEL, verifyKey, type AiProvider, type AiSettings } from '@/lib/ai-providers'
 
 interface ModeSheetProps {
   open: boolean
   onboarding: boolean
   settings: AiSettings
+  storageInfo?: StorageInfo
   depth: number
   onDepthChange: (depth: number) => void
   onOpenChange: (open: boolean) => void
   onConfirm: (settings: AiSettings) => void
 }
 
-export function ModeSheet({ open, onboarding, settings, depth, onDepthChange, onOpenChange, onConfirm }: ModeSheetProps) {
+export function ModeSheet({ open, onboarding, settings, storageInfo, depth, onDepthChange, onOpenChange, onConfirm }: ModeSheetProps) {
   const [draft, setDraft] = useState<AiSettings>(settings)
   const [showKey, setShowKey] = useState(false)
   const [checking, setChecking] = useState(false)
@@ -25,6 +28,29 @@ export function ModeSheet({ open, onboarding, settings, depth, onDepthChange, on
   const [status, setStatus] = useState<{ ok: boolean; text: string } | null>(null)
 
   const [linkHint, setLinkHint] = useState(false)
+  const restoreInputRef = useRef<HTMLInputElement>(null)
+
+  const saveBackup = async () => {
+    try {
+      const result = await shareBackup(createBackup(localStorage))
+      if (result === 'downloaded') toast.success('Sicherung heruntergeladen.')
+    } catch (error) {
+      console.error('Sicherung fehlgeschlagen:', error)
+      toast.error('Die Sicherung konnte nicht erstellt werden.')
+    }
+  }
+  const restoreBackup = async (file: File | undefined) => {
+    if (restoreInputRef.current) restoreInputRef.current.value = ''
+    if (!file) return
+    try {
+      const count = applyBackup(localStorage, await file.text())
+      toast.success(`Sicherung eingelesen (${count} Einträge). Zuglotse lädt neu …`)
+      setTimeout(() => window.location.reload(), 800)
+    } catch (error) {
+      console.error('Wiederherstellen fehlgeschlagen:', error)
+      toast.error(error instanceof Error ? error.message : 'Die Sicherung konnte nicht eingelesen werden.')
+    }
+  }
 
   useEffect(() => {
     checkRef.current?.abort()
@@ -172,6 +198,11 @@ export function ModeSheet({ open, onboarding, settings, depth, onDepthChange, on
             </div>
           </div>
           <p className="text-xs text-muted-foreground leading-relaxed flex gap-2"><ShieldCheck className="size-4 shrink-0 mt-0.5" /><span>Dein Schlüssel wird nur in diesem Browser gespeichert und bei jeder KI-Anfrage direkt an {PROVIDER_LABEL[draft.provider]} gesendet – nie an Zuglotse. Fotos und Stellungen gehen zur Auswertung ebenfalls an {PROVIDER_LABEL[draft.provider]}. Eventuelle Kosten rechnet der Anbieter über dein Konto ab.</span></p>
+          {!onboarding && storageInfo?.since && <p className="text-xs text-muted-foreground leading-relaxed" data-testid="storage-info">
+            Speicher dieses Geräts seit {new Date(storageInfo.since).toLocaleDateString('de-DE')}
+            {storageInfo.persisted === true ? ' · dauerhaft' : storageInfo.persisted === false ? ' · kann vom System gelöscht werden' : ''}.
+            {' '}Safari und die Home-Screen-App speichern getrennt.
+          </p>}
         </div>}
         {!onboarding && <label className="flex items-center justify-between gap-4 rounded-2xl bg-muted/50 p-4 text-sm font-medium">
           Suchtiefe
@@ -179,6 +210,17 @@ export function ModeSheet({ open, onboarding, settings, depth, onDepthChange, on
             {[10, 14, 18, 22, 26].map(n => <option key={n} value={n}>{n}</option>)}
           </select>
         </label>}
+        <div className="rounded-2xl bg-muted/50 p-4 space-y-3" data-testid="backup">
+          <div>
+            <p className="text-sm font-medium">Sicherung</p>
+            <p className="text-xs text-muted-foreground leading-relaxed mt-1">iOS kann den Speicher der App löschen. Sichere Schlüssel, Verlauf und Einstellungen als Datei, z. B. in iCloud Drive, und lies sie danach wieder ein. Die Datei enthält deinen API-Schlüssel im Klartext.</p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {!onboarding && <Button type="button" variant="secondary" className="min-h-11 rounded-xl" onClick={saveBackup}><Download className="size-4 mr-2" />Sichern</Button>}
+            <Button type="button" variant="secondary" className="min-h-11 rounded-xl" onClick={() => restoreInputRef.current?.click()}><Upload className="size-4 mr-2" />Wiederherstellen</Button>
+            <input ref={restoreInputRef} type="file" accept="application/json,.json" className="hidden" data-testid="restore-input" onChange={e => restoreBackup(e.target.files?.[0])} />
+          </div>
+        </div>
         <div className="zl-sheet-footer">
         <Button size="lg" className="zl-primary w-full" disabled={checking || (keyMode && !hasKey)} onClick={confirm}>
           {checking && <Loader2 className="size-4 mr-2 animate-spin" />}

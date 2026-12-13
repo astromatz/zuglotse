@@ -34,6 +34,7 @@ import { validateFen, plausibleEnPassantSquares, sanitizeEnPassant, type Promoti
 import { germanSan, principalVariation } from '@/lib/local-commentary'
 import { AI_KEY_STORAGE, PROVIDER_LABEL, imageToDataUrl, recognizeBoard, type AiSettings } from '@/lib/ai-providers'
 import { repairPosition, rowsToSquares } from '@/lib/position-repair'
+import { readStorageSince, requestPersistence, type StorageInfo } from '@/lib/storage-info'
 import { ClientOnly } from '@/components/client-only'
 import { ModeSheet } from './mode-sheet'
 import { PiecePalette } from './piece-palette'
@@ -79,6 +80,7 @@ export default function ChessApp() {
     model: '',
     skillLevel: 'beginner',
   })
+  const [storageInfo, setStorageInfo] = useState<StorageInfo>({ since: null, persisted: null })
 
   const fileInputRef = useRef<HTMLInputElement>(null)
   const boardContainerRef = useRef<HTMLDivElement>(null)
@@ -180,6 +182,10 @@ export default function ChessApp() {
       })
       if (prefs?.mode !== 'none' && prefs?.mode !== 'key') setOnboarding(true)
       if ([10, 14, 18, 22, 26].includes(prefs?.depth)) setDepth(prefs.depth)
+      const since = readStorageSince(localStorage)
+      setStorageInfo(info => ({ ...info, since }))
+      // Mit gespeichertem Schlüssel den Browser bitten, die Daten nicht automatisch zu löschen.
+      if (apiKey) void requestPersistence().then(persisted => setStorageInfo(info => ({ ...info, persisted })))
     } catch (error) {
       console.error('Lokale Einstellungen konnten nicht geladen werden:', error)
       setOnboarding(true)
@@ -220,6 +226,7 @@ export default function ChessApp() {
           JSON.stringify({ provider: next.provider, apiKey: next.apiKey.trim(), model: next.model })
         )
       else localStorage.removeItem(AI_KEY_STORAGE)
+      if (next.apiKey.trim()) void requestPersistence().then(persisted => setStorageInfo(info => ({ ...info, persisted })))
     } catch (error) {
       console.error('Einstellungen konnten nicht gespeichert werden:', error)
       toast.error(
@@ -1038,6 +1045,7 @@ export default function ChessApp() {
           open={onboarding || settingsOpen}
           onboarding={onboarding}
           settings={aiSettings}
+          storageInfo={storageInfo}
           depth={depth}
           onDepthChange={setDepth}
           onOpenChange={setSettingsOpen}

@@ -57,6 +57,8 @@ Die Webapp ist für das Hosting auf **GitHub Pages** vorbereitet. Die Veröffent
 2. **GitHub Pages aktivieren:** In den Repository-Einstellungen unter **Settings → Pages → Build and deployment → Source** den Eintrag **GitHub Actions** wählen. Der Workflow [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml) startet dann automatisch.
 3. **Fertig:** Nach etwa 1–2 Minuten ist die App unter `https://<DEIN-NUTZERNAME>.github.io/<DEIN-REPO>/` erreichbar.
 
+> **API-Schlüssel auf dem iPhone:** Der Schlüssel liegt in `localStorage` (`zuglotse_ai_v1`). Safari und die Home-Screen-App haben getrennte Speicher; ein Schlüssel aus Safari fehlt also in der Home-Screen-App und umgekehrt. Wird das Home-Screen-Symbol gelöscht und neu angelegt, beginnt der Speicher leer. In einem Safari-Tab kann iOS den Speicher nach 7 Tagen ohne Besuch löschen. Die App bittet deshalb per `navigator.storage.persist()` um dauerhaften Speicher und zeigt in den Einstellungen unter dem Schlüssel, seit wann der Speicher besteht (`zuglotse_storage_since_v1`). Springt dieses Datum auf heute, hat das System den Speicher gelöscht. Dagegen hilft nur die **Sicherung** in den Einstellungen: „Sichern“ legt Schlüssel, Verlauf und Einstellungen als JSON-Datei ab (iPhone: Teilen-Menü → „In Dateien sichern“), „Wiederherstellen“ liest sie wieder ein (auch direkt im Willkommensdialog nach einem Löschen). Die Datei enthält den API-Schlüssel im Klartext.
+
 > **Hinweis für die Home-Screen-App auf dem iPhone:** Die App hat keinen Service Worker. Nach einem Update die App komplett aus dem App-Umschalter schließen und neu öffnen, dann läuft die neue Version.
 
 ---
