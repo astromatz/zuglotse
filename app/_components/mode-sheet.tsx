@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { Check, CheckCircle2, Copy, Cpu, ExternalLink, Eye, EyeOff, KeyRound, Loader2, ShieldCheck, Sparkles, Trash2, Download, Upload } from 'lucide-react'
-import { Button } from '@/components/ui/button'
+import { Button, buttonVariants } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import type { StorageInfo } from '@/lib/storage-info'
 import { applyBackup, createBackup, shareBackup } from '@/lib/backup'
@@ -39,14 +39,17 @@ export function ModeSheet({ open, onboarding, settings, storageInfo, depth, onDe
       toast.error('Die Sicherung konnte nicht erstellt werden.')
     }
   }
-  const restoreBackup = async (file: File | undefined) => {
-    if (restoreInputRef.current) restoreInputRef.current.value = ''
+  const restoreBackup = async (input: HTMLInputElement) => {
+    const file = input.files?.[0]
     if (!file) return
     try {
-      const count = applyBackup(localStorage, await file.text())
+      const text = await file.text()
+      input.value = ''
+      const count = applyBackup(localStorage, text)
       toast.success(`Sicherung eingelesen (${count} Einträge). Zuglotse lädt neu …`)
       setTimeout(() => window.location.reload(), 800)
     } catch (error) {
+      input.value = ''
       console.error('Wiederherstellen fehlgeschlagen:', error)
       toast.error(error instanceof Error ? error.message : 'Die Sicherung konnte nicht eingelesen werden.')
     }
@@ -125,6 +128,7 @@ export function ModeSheet({ open, onboarding, settings, storageInfo, depth, onDe
   )
 
   return (
+    <>
     <Dialog open={open} onOpenChange={onboarding ? undefined : onOpenChange}>
       <DialogContent className="zuglotse-sheet" data-onboarding={onboarding ? '' : undefined}
         onInteractOutside={e => { if (onboarding) e.preventDefault() }}
@@ -217,8 +221,8 @@ export function ModeSheet({ open, onboarding, settings, storageInfo, depth, onDe
           </div>
           <div className="flex flex-wrap gap-2">
             {!onboarding && <Button type="button" variant="secondary" className="min-h-11 rounded-xl" onClick={saveBackup}><Download className="size-4 mr-2" />Sichern</Button>}
-            <Button type="button" variant="secondary" className="min-h-11 rounded-xl" onClick={() => restoreInputRef.current?.click()}><Upload className="size-4 mr-2" />Wiederherstellen</Button>
-            <input ref={restoreInputRef} type="file" accept="application/json,.json" className="hidden" data-testid="restore-input" onChange={e => restoreBackup(e.target.files?.[0])} />
+            {/* Label statt input.click(): iOS öffnet die Dateiauswahl zuverlässig nur über eine echte Berührung. */}
+            <label htmlFor="zl-restore-input" role="button" className={`${buttonVariants({ variant: 'secondary' })} min-h-11 rounded-xl cursor-pointer`}><Upload className="size-4 mr-2" />Wiederherstellen</label>
           </div>
         </div>
         <div className="zl-sheet-footer">
@@ -229,5 +233,9 @@ export function ModeSheet({ open, onboarding, settings, storageInfo, depth, onDe
         </div>
       </DialogContent>
     </Dialog>
+    {/* Außerhalb des Dialogs, damit die Auswahl auch ankommt, wenn der Dialog beim Öffnen der Dateien-App schließt.
+        Kein accept-Filter: iOS graut .json-Dateien sonst teils aus; den Inhalt prüft applyBackup. */}
+    <input id="zl-restore-input" ref={restoreInputRef} type="file" className="sr-only" tabIndex={-1} aria-hidden="true" data-testid="restore-input" onChange={e => restoreBackup(e.currentTarget)} />
+    </>
   )
 }
