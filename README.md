@@ -39,6 +39,8 @@
 
 Stellungen, Verlauf (`chess_history`) und Einstellungen bleiben auf deinem Gerät. Wenn du die optionale KI nutzt, gehen die Stellung und die Kandidaten direkt an die von dir gewählte Schnittstelle (Gemini oder OpenAI) – an keinen anderen Server.
 
+Ohne KI-Schlüssel verbindet sich die App nur mit GitHub, wo sie gehostet ist. Auch die Schriften liegen im Repo und werden nicht bei Google geladen.
+
 ---
 
 ## 🚀 Hosting auf GitHub Pages
@@ -93,7 +95,7 @@ Den statischen Build kannst du lokal mit `npx serve out` testen. Tests der Stell
 │   │   ├── chess-app.tsx          # Arbeitsbrett: Start, Aufbau, Analyse, Dialoge
 │   │   ├── piece-palette.tsx      # Figurenauswahl
 │   │   └── mode-sheet.tsx         # Einstellungen / KI-Schlüssel
-│   ├── fonts/                     # Schachsymbol-Schriftart (mitgebündelt)
+│   ├── fonts/                     # Schachsymbole und Textschriften (mitgebündelt)
 │   ├── globals.css                # Farben, Tokens, Layout des festen Bretts
 │   ├── layout.tsx                 # HTML-Grundgerüst & Metadaten
 │   ├── manifest.ts                # Web-App-Manifest (Home-Screen)
@@ -129,4 +131,4 @@ Den statischen Build kannst du lokal mit `npx serve out` testen. Tests der Stell
 
 ## 📜 Lizenzen
 
-Stockfish steht unter der GPL. Die mitgelieferte Schachfigur-Schrift hat eine eigene Lizenz, siehe [`app/fonts/zuglotse-pieces-license.txt`](app/fonts/zuglotse-pieces-license.txt).
+Stockfish steht unter der GPL. Die mitgelieferte Schachfigur-Schrift hat eine eigene Lizenz, siehe [`app/fonts/zuglotse-pieces-license.txt`](app/fonts/zuglotse-pieces-license.txt). DM Sans, Plus Jakarta Sans und JetBrains Mono stehen unter der SIL Open Font License 1.1; die Lizenztexte liegen daneben in `app/fonts/`.
