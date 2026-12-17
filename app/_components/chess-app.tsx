@@ -32,7 +32,8 @@ import { Button } from '@/components/ui/button'
 import { toast } from 'sonner'
 import { validateFen, plausibleEnPassantSquares, sanitizeEnPassant, type PromotionPiece } from '@/lib/chess-utils'
 import { germanSan, principalVariation } from '@/lib/local-commentary'
-import { AI_KEY_STORAGE, PROVIDER_LABEL, imageToDataUrl, recognizeBoard, type AiSettings } from '@/lib/ai-providers'
+import { AI_KEY_STORAGE, PROVIDER_LABEL, imageToDataUrl, recognizeBoard, type AiProvider, type AiSettings } from '@/lib/ai-providers'
+import { foreignSharedKey, parseSharedKey, readSharedKey } from '@/lib/shared-key'
 import { repairPosition, rowsToSquares } from '@/lib/position-repair'
 import { readStorageSince, requestPersistence, type StorageInfo } from '@/lib/storage-info'
 import { ClientOnly } from '@/components/client-only'
@@ -167,9 +168,10 @@ export default function ChessApp() {
     try {
       hist.loadHistory()
       const prefs = JSON.parse(localStorage.getItem(PREFERENCES_KEY) ?? 'null')
-      const key = JSON.parse(localStorage.getItem(AI_KEY_STORAGE) ?? 'null')
-      const provider = key?.provider === 'openai' ? 'openai' : 'gemini'
-      const apiKey = typeof key?.apiKey === 'string' ? key.apiKey : ''
+      // Unbekannter Anbieter (z. B. Claude aus Zuglotse Coach): Schlüssel bleibt unbeachtet, statt als Gemini-Schlüssel an Google zu gehen
+      const key = readSharedKey(parseSharedKey(localStorage.getItem(AI_KEY_STORAGE)), Object.keys(PROVIDER_LABEL) as AiProvider[])
+      const provider: AiProvider = key?.provider ?? 'gemini'
+      const apiKey = key?.apiKey ?? ''
       const skillLevel = ['beginner', 'intermediate', 'advanced'].includes(prefs?.skillLevel)
         ? prefs.skillLevel
         : 'beginner'
@@ -177,7 +179,7 @@ export default function ChessApp() {
         mode: prefs?.mode === 'key' && apiKey ? 'key' : 'none',
         provider,
         apiKey,
-        model: typeof key?.model === 'string' ? key.model : '',
+        model: key?.model ?? '',
         skillLevel,
       })
       if (prefs?.mode !== 'none' && prefs?.mode !== 'key') setOnboarding(true)
@@ -225,7 +227,9 @@ export default function ChessApp() {
           AI_KEY_STORAGE,
           JSON.stringify({ provider: next.provider, apiKey: next.apiKey.trim(), model: next.model })
         )
-      else localStorage.removeItem(AI_KEY_STORAGE)
+      // Fremden Schlüssel (z. B. Claude aus Zuglotse Coach) stehen lassen
+      else if (!foreignSharedKey(parseSharedKey(localStorage.getItem(AI_KEY_STORAGE)), Object.keys(PROVIDER_LABEL)))
+        localStorage.removeItem(AI_KEY_STORAGE)
       if (next.apiKey.trim()) void requestPersistence().then(persisted => setStorageInfo(info => ({ ...info, persisted })))
     } catch (error) {
       console.error('Einstellungen konnten nicht gespeichert werden:', error)
