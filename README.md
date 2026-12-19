@@ -2,7 +2,7 @@
 
 **Zuglotse** ist eine mobile-first Webanwendung zur Analyse von Schachstellungen. Sie läuft **vollständig clientseitig im Browser** – ohne Server-Backend, ohne Datenbank und ohne Registrierung. Am bequemsten ist sie als Home-Screen-App auf dem iPhone, sie funktioniert aber genauso auf iPad und Desktop.
 
-**Live:** <https://astromatz.github.io/zuglotse/>
+[App öffnen](https://astromatz.github.io/zuglotse/) · [Screenshot einlesen](#screenshot-einlesen) · [Technische Übergabe](HANDOVER.md)
 
 <p align="center">
   <img src="docs/screenshots/03-analyse.png" alt="Zuglotse: Analyse mit Kandidatenzügen und Pfeilen auf dem Brett" width="260">
@@ -14,7 +14,9 @@
 
 ## ✨ Funktionen
 
-* **Stellung aufbauen:** Figuren per Palette setzen, aus der Startaufstellung beginnen, eine FEN einfügen oder (mit eigenem KI-Schlüssel) ein Foto des Bretts erkennen lassen.
+* **Stellung aufbauen** – Starte mit allen Figuren, setze einzelne Figuren per Palette oder füge eine FEN ein.
+* **Screenshot einlesen** – Importiere digitale Schachbretter direkt im Browser. Das funktioniert auch ohne KI-Schlüssel. Die Vorschau und die Figurenauswahl zeigen dieselben deckenden Figuren wie das Arbeitsbrett.
+* **Foto analysieren** – Für ein fotografiertes Schachbrett kannst du mit eigenem Schlüssel Gemini oder OpenAI nutzen.
 * **Zwei Modi – „Aufbauen“ und „Spielen“:** Beim Aufbauen werden Figuren frei gesetzt, versetzt und entfernt, das Zugrecht ist umschaltbar. Beim Spielen zieht nur die Seite am Zug, und zwar regelkonform: Figur antippen → graue Punkte zeigen die möglichen Züge → Zielfeld antippen (inklusive Rochade, En passant und Umwandlungsauswahl).
 * **Eine Hauptschaltfläche unter dem Brett:** Sie zeigt immer den sinnvollsten nächsten Schritt – Stellungsfehler beheben, analysieren, laufende Analyse abbrechen oder den besten Zug spielen.
 * **Stellungsfehler auf dem Brett:** Fehlt ein König, steht ein Bauer auf der Grundreihe oder steht die falsche Seite im Schach, werden die Felder rot markiert und die Korrektur liegt auf der Hauptschaltfläche. Rochade und En passant hält die App automatisch plausibel (einsehbar unter „Details“).
@@ -39,7 +41,7 @@
 
 <img src="docs/screenshots/07-screenshot-import.png" alt="Vorschau einer erkannten Stellung mit deckenden weißen Figuren und getrennter Auswahl für Ausrichtung und Zugrecht" width="300">
 
-Wähle auf der Startseite **Screenshot einlesen** oder füge ein kopiertes Bild mit Strg+V bzw. ⌘V ein. Das gesamte 8×8-Brett sollte gerade und unverdeckt zu sehen sein. Der Browser sucht das Raster auch in einer Handyansicht mit Rändern. Der Import funktioniert ohne API-Schlüssel und sendet das Bild an keinen Server.
+Wähle auf der Startseite **Screenshot einlesen** und öffne eine PNG-, JPEG-, WebP- oder AVIF-Datei. Alternativ kannst du ein kopiertes Bild mit Strg+V bzw. ⌘V einfügen. Das gesamte 8×8-Brett sollte gerade und unverdeckt zu sehen sein. Der Browser sucht das Raster auch in einer Handyansicht mit Rändern. Der Import funktioniert ohne API-Schlüssel und sendet das Bild an keinen Server.
 
 Die Erkennung vergleicht Figurenumrisse, unter anderem für klassische 2D-Bretter und die runden Duolingo-Figuren. Ungewohnte Designs, Pfeile und Animationen können zu Fehlern führen. Vergleiche die Vorschau über **Original zeigen** mit dem Bild. Orange umrahmte Felder sind unsicher. Tippe auf ein Feld, um es zu ändern.
 
@@ -47,7 +49,9 @@ Prüfe **Unten im Bild** und **Am Zug** getrennt. Das Zugrecht ist bei unklarem 
 
 ## 🔒 Datenschutz
 
-Stellungen, Verlauf (`chess_history`) und Einstellungen bleiben auf deinem Gerät. Wenn du die optionale KI nutzt, gehen die Stellung und die Kandidaten direkt an die von dir gewählte Schnittstelle (Gemini oder OpenAI) – an keinen anderen Server.
+Die App speichert die letzte Stellung, den Verlauf und die Einstellungen im Browser. **Screenshot einlesen** verarbeitet das Bild lokal und speichert nur die übernommene Stellung. Auch mit hinterlegtem KI-Schlüssel bleibt dieser Import lokal.
+
+Bei **Foto analysieren** sendet der Browser das Bild an den gewählten Anbieter. Für KI-Erklärungen übermittelt er die Stellung und die Kandidatenzüge. Der Anbieter erhält bei diesen Anfragen auch deinen API-Schlüssel.
 
 Ohne KI-Schlüssel verbindet sich die App nur mit GitHub, wo sie gehostet ist. Auch die Schriften liegen im Repo und werden nicht bei Google geladen.
 
@@ -55,19 +59,7 @@ Ohne KI-Schlüssel verbindet sich die App nur mit GitHub, wo sie gehostet ist. A
 
 ## 🚀 Hosting auf GitHub Pages
 
-Die Webapp ist für das Hosting auf **GitHub Pages** vorbereitet. Die Veröffentlichung läuft über GitHub Actions: Bei jedem Push auf `main` baut GitHub die App und passt den Pfad (`basePath`) automatisch an den Repository-Namen an.
-
-1. **Repository auf GitHub anlegen** und diesen Ordner dorthin pushen:
-   ```bash
-   git init
-   git add .
-   git commit -m "Initial commit Zuglotse Webapp"
-   git branch -M main
-   git remote add origin https://github.com/<DEIN-NUTZERNAME>/<DEIN-REPO>.git
-   git push -u origin main
-   ```
-2. **GitHub Pages aktivieren:** In den Repository-Einstellungen unter **Settings → Pages → Build and deployment → Source** den Eintrag **GitHub Actions** wählen. Der Workflow [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml) startet dann automatisch.
-3. **Fertig:** Nach etwa 1–2 Minuten ist die App unter `https://<DEIN-NUTZERNAME>.github.io/<DEIN-REPO>/` erreichbar.
+Ein Push auf `main` startet den [Pages-Workflow](.github/workflows/deploy.yml). Er prüft die Tests, erstellt den statischen Export mit dem Pfad `/zuglotse` und veröffentlicht `out/`. Den aktuellen Stand findest du unter [GitHub Actions](https://github.com/astromatz/zuglotse/actions/workflows/deploy.yml).
 
 > **API-Schlüssel auf dem iPhone:** Der Schlüssel liegt in `localStorage` (`zuglotse_ai_v1`). Safari und die Home-Screen-App haben getrennte Speicher; ein Schlüssel aus Safari fehlt also in der Home-Screen-App und umgekehrt. Wird das Home-Screen-Symbol gelöscht und neu angelegt, beginnt der Speicher leer. In einem Safari-Tab kann iOS den Speicher nach 7 Tagen ohne Besuch löschen. Die App bittet deshalb per `navigator.storage.persist()` um dauerhaften Speicher und zeigt in den Einstellungen unter dem Schlüssel, seit wann der Speicher besteht (`zuglotse_storage_since_v1`). Springt dieses Datum auf heute, hat das System den Speicher gelöscht. Dagegen hilft nur die **Sicherung** in den Einstellungen: „Sichern“ legt Schlüssel, Verlauf und Einstellungen als JSON-Datei ab (iPhone: Teilen-Menü → „In Dateien sichern“), „Wiederherstellen“ liest sie wieder ein (auch direkt im Willkommensdialog nach einem Löschen). Die Datei enthält den API-Schlüssel im Klartext.
 
@@ -90,7 +82,7 @@ npm run build
 # Der fertige statische Build liegt anschließend im Ordner /out
 ```
 
-Den statischen Build kannst du lokal mit `npx serve out` testen. Tests der Stellungslogik, des Engine-Starts, der Abbruchbehandlung und der Anfrage-Zeitbegrenzung: `npm test` (Node ≥ 22). Stockfish wartet auf `uciok` und `readyok`; nach einem Lade- oder Worker-Fehler lässt sich die Analyse ohne Neuladen erneut starten. Die angezeigte Suchtiefe bleibt der jeweiligen Berechnung zugeordnet.
+Den statischen Build kannst du lokal mit `npx serve out` testen. Tests der Screenshot-Erkennung, der Stellungslogik, des Engine-Starts, der Abbruchbehandlung und der Anfrage-Zeitbegrenzung: `npm test` (Node ≥ 22). Stockfish wartet auf `uciok` und `readyok`; nach einem Lade- oder Worker-Fehler lässt sich die Analyse ohne Neuladen erneut starten. Die angezeigte Suchtiefe bleibt der jeweiligen Berechnung zugeordnet.
 
 **Technik:** Next.js 16 (statischer Export), React 19, TypeScript, Tailwind CSS 3.4, [chess.js](https://github.com/jhlywa/chess.js) für Regeln und Zuggenerierung, [react-chessboard](https://github.com/Clariity/react-chessboard) für das Brett, Stockfish (WebAssembly, Web Worker).
 
@@ -99,6 +91,7 @@ Den statischen Build kannst du lokal mit `npx serve out` testen. Tests der Stell
 ## 📁 Projektstruktur
 
 ```text
+├── HANDOVER.md                   # Entwicklungsstand und Prüfschritte
 ├── .github/workflows/deploy.yml   # Automatischer GitHub-Pages-Deploy
 ├── app/
 │   ├── _components/
