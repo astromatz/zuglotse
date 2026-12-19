@@ -38,6 +38,7 @@ import { repairPosition, rowsToSquares } from '@/lib/position-repair'
 import { readStorageSince, requestPersistence, type StorageInfo } from '@/lib/storage-info'
 import { ClientOnly } from '@/components/client-only'
 import { ModeSheet } from './mode-sheet'
+import { ScreenshotImport } from './screenshot-import'
 import { PiecePalette } from './piece-palette'
 
 import { useChessBoard } from '@/hooks/useChessBoard'
@@ -579,37 +580,37 @@ export default function ChessApp() {
                 aria-label="Neue Analyse"
                 className="grid md:grid-cols-[1.18fr_1fr] gap-4 max-w-4xl mx-auto"
               >
-                <div className="zl-panel p-4 sm:p-6 flex flex-col items-start">
-                  <h2 className="font-display text-xl font-bold tracking-tight">
-                    Stellung aufbauen
-                  </h2>
-                  <p className="text-sm text-muted-foreground leading-relaxed mt-2 mb-4">
-                    Figuren selbst setzen oder mit allen Figuren beginnen.
-                  </p>
-                  <Button
-                    className="zl-primary w-full mt-auto"
-                    size="lg"
-                    onClick={() => {
-                      board.handleManualSetup(false)
-                      openWorkspace()
-                    }}
-                  >
-                    <PenTool className="size-4 mr-2" />
-                    Brett öffnen
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    className="w-full rounded-xl min-h-11 mt-2 text-primary"
-                    onClick={() => {
-                      board.handleManualSetup(true)
-                      openWorkspace()
-                    }}
-                  >
-                    Mit Startaufstellung beginnen
-                  </Button>
-                </div>
-
                 <div className="flex flex-col gap-4">
+                  <div className="zl-panel p-4 sm:p-6 flex flex-col items-start">
+                    <h2 className="font-display text-xl font-bold tracking-tight">
+                      Stellung aufbauen
+                    </h2>
+                    <p className="text-sm text-muted-foreground leading-relaxed mt-2 mb-4">
+                      Figuren selbst setzen oder mit allen Figuren beginnen.
+                    </p>
+                    <Button
+                      className="zl-primary w-full mt-auto"
+                      size="lg"
+                      onClick={() => {
+                        board.handleManualSetup(false)
+                        openWorkspace()
+                      }}
+                    >
+                      <PenTool className="size-4 mr-2" />
+                      Brett öffnen
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      className="w-full rounded-xl min-h-11 mt-2 text-primary"
+                      onClick={() => {
+                        board.handleManualSetup(true)
+                        openWorkspace()
+                      }}
+                    >
+                      Mit Startaufstellung beginnen
+                    </Button>
+                  </div>
+
                   <button
                     className="zl-panel p-4 sm:p-6 text-left group hover:shadow-md transition-shadow flex-1"
                     onClick={() => {
@@ -626,7 +627,20 @@ export default function ChessApp() {
                       Eine vorhandene Stellung direkt übernehmen.
                     </p>
                   </button>
+                </div>
 
+                <div className="flex flex-col gap-4">
+                  <ScreenshotImport
+                    onStart={cancelPhotoRecognition}
+                    onImport={(squares, orientation, turn, start) => {
+                      board.handleManualSetup(false)
+                      if (start) board.setCastling({ K: true, Q: true, k: true, q: true })
+                      board.setSquares(squares)
+                      board.setOrientation(orientation)
+                      board.setTurn(turn)
+                      openWorkspace()
+                    }}
+                  />
                   <input
                     ref={fileInputRef}
                     type="file"
@@ -658,7 +672,7 @@ export default function ChessApp() {
                       <p className="text-sm text-muted-foreground leading-relaxed mt-2">
                         {recognizing
                           ? `${PROVIDER_LABEL[aiSettings.provider]} liest das Brett. Das dauert meist wenige Sekunden.`
-                          : 'Fotografiere das Brett oder wähle einen Screenshot. Du prüfst die Stellung danach auf dem Brett.'}
+                          : `Sende ein Brettfoto zur Erkennung an ${PROVIDER_LABEL[aiSettings.provider]}.`}
                       </p>
                     </button>
                   ) : (

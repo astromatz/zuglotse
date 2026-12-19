@@ -35,6 +35,16 @@
 
 <img src="docs/screenshots/06-desktop.png" alt="Zuglotse am Desktop: Brett links, Kandidatenzüge rechts" width="720">
 
+## Screenshot einlesen
+
+<img src="docs/screenshots/07-screenshot-import.png" alt="Vorschau einer erkannten Stellung mit deckenden weißen Figuren und getrennter Auswahl für Ausrichtung und Zugrecht" width="300">
+
+Wähle auf der Startseite **Screenshot einlesen** oder füge ein kopiertes Bild mit Strg+V bzw. ⌘V ein. Das gesamte 8×8-Brett sollte gerade und unverdeckt zu sehen sein. Der Browser sucht das Raster auch in einer Handyansicht mit Rändern. Der Import funktioniert ohne API-Schlüssel und sendet das Bild an keinen Server.
+
+Die Erkennung vergleicht Figurenumrisse, unter anderem für klassische 2D-Bretter und die runden Duolingo-Figuren. Ungewohnte Designs, Pfeile und Animationen können zu Fehlern führen. Vergleiche die Vorschau über **Original zeigen** mit dem Bild. Orange umrahmte Felder sind unsicher. Tippe auf ein Feld, um es zu ändern.
+
+Prüfe **Unten im Bild** und **Am Zug** getrennt. Das Zugrecht ist bei unklarem Schachstatus auf Weiß voreingestellt. Nach **Stellung übernehmen** kannst du Rochade und En passant unter **Details** einstellen. Nur bei der Startaufstellung werden die Rochaderechte automatisch aktiviert.
+
 ## 🔒 Datenschutz
 
 Stellungen, Verlauf (`chess_history`) und Einstellungen bleiben auf deinem Gerät. Wenn du die optionale KI nutzt, gehen die Stellung und die Kandidaten direkt an die von dir gewählte Schnittstelle (Gemini oder OpenAI) – an keinen anderen Server.
@@ -93,6 +103,7 @@ Den statischen Build kannst du lokal mit `npx serve out` testen. Tests der Stell
 ├── app/
 │   ├── _components/
 │   │   ├── chess-app.tsx          # Arbeitsbrett: Start, Aufbau, Analyse, Dialoge
+│   │   ├── screenshot-import.tsx  # Screenshot prüfen und korrigieren
 │   │   ├── piece-palette.tsx      # Figurenauswahl
 │   │   └── mode-sheet.tsx         # Einstellungen / KI-Schlüssel
 │   ├── fonts/                     # Schachsymbole und Textschriften (mitgebündelt)
@@ -113,6 +124,7 @@ Den statischen Build kannst du lokal mit `npx serve out` testen. Tests der Stell
 │   ├── chess-utils.ts             # FEN, Prüfungen, Zielfelder, Zugausführung
 │   ├── local-commentary.ts        # Deutsche Stellungskommentare
 │   ├── opening-principles.ts      # Eröffnungen & Prinzipien
+│   ├── screenshot.ts              # Lokale Raster- und Figurenerkennung
 │   ├── position-repair.ts         # Korrektur erkannter Fotostellungen
 │   ├── ai-providers.ts            # Gemini / OpenAI
 │   └── stockfish-worker.ts        # Auswertung der Engine-Ausgabe

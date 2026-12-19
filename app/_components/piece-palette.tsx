@@ -1,11 +1,11 @@
 'use client'
 
 import { Eraser, Grid2X2, Trash2, Move } from 'lucide-react'
+import { PieceIcon } from '@/components/chess/PieceIcon'
 import { Button } from '@/components/ui/button'
 
-const pieces = ['K', 'Q', 'R', 'B', 'N', 'P']
-const glyphs: Record<string, string> = { wK: '♔', wQ: '♕', wR: '♖', wB: '♗', wN: '♘', wP: '♙', bK: '♚', bQ: '♛', bR: '♜', bB: '♝', bN: '♞', bP: '♟' }
-const names: Record<string, string> = { K: 'König', Q: 'Dame', R: 'Turm', B: 'Läufer', N: 'Springer', P: 'Bauer' }
+export const pieces = ['K', 'Q', 'R', 'B', 'N', 'P']
+export const names: Record<string, string> = { K: 'König', Q: 'Dame', R: 'Turm', B: 'Läufer', N: 'Springer', P: 'Bauer' }
 
 export function PiecePalette({ tool, onTool, onClear, onStart }: {
   tool: string | null
@@ -24,7 +24,7 @@ export function PiecePalette({ tool, onTool, onClear, onStart }: {
           return <button type="button" key={id} title={label} aria-label={label} aria-pressed={tool === id}
             onClick={() => onTool(tool === id ? null : id)}
             className={`zl-piece ${tool === id ? 'bg-primary/10 ring-2 ring-primary text-primary' : 'bg-muted/70 text-foreground hover:bg-muted'}`}>
-            <span className="chess-glyph" aria-hidden="true">{glyphs[id]}</span>
+            <PieceIcon id={id} />
           </button>
         })}
       </div>

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import dynamic from 'next/dynamic'
 import { AlertTriangle, Maximize2, Minimize2, PenTool, Play, RotateCcw, Undo2, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { PieceIcon } from './PieceIcon'
 import { EvalBar } from './EvalBar'
 import { evaluationPercent } from '@/lib/local-commentary'
 import type { StockfishCandidate } from '@/lib/stockfish-worker'
@@ -43,10 +44,6 @@ const ISSUE_STYLE = {
   backgroundColor: 'rgba(220, 38, 38, 0.28)',
 }
 
-const PROMOTION_GLYPHS: Record<'w' | 'b', Record<PromotionPiece, string>> = {
-  w: { q: '♕', r: '♖', b: '♗', n: '♘' },
-  b: { q: '♛', r: '♜', b: '♝', n: '♞' },
-}
 const PROMOTION_NAMES: Record<PromotionPiece, string> = {
   q: 'Dame',
   r: 'Turm',
@@ -244,9 +241,7 @@ export function BoardPanel({
                 title={PROMOTION_NAMES[piece]}
                 onClick={() => promotion.onPick(piece)}
               >
-                <span className="chess-glyph" aria-hidden="true">
-                  {PROMOTION_GLYPHS[promotion.color][piece]}
-                </span>
+                <PieceIcon id={promotion.color + piece.toUpperCase()} />
               </Button>
             ))}
             <Button

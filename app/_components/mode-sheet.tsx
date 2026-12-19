@@ -141,7 +141,7 @@ export function ModeSheet({ open, onboarding, settings, storageInfo, depth, onDe
         </DialogHeader>
         <div className="space-y-3 my-2" role="radiogroup" aria-label="KI-Modus">
           {option('none', <Cpu className="size-5 text-primary" />, 'Ohne KI', 'Stufe 1 · Kein Schlüssel nötig',
-            'Stellung aufbauen oder FEN eingeben. Drei beste Züge, Hauptvarianten und deutsche Erklärungen aus den Stockfish-Daten.')}
+            'Screenshot lokal einlesen, Stellung aufbauen oder FEN eingeben. Drei beste Züge, Hauptvarianten und deutsche Erklärungen aus den Stockfish-Daten.')}
           {option('key', <KeyRound className="size-5 text-primary" />, 'Mit eigenem API-Schlüssel', 'Stufe 2 · Google Gemini oder OpenAI',
             'Alles aus Stufe 1, dazu Stellung per Foto erkennen und ausführliche KI-Erklärungen zum besten Zug.')}
         </div>
