@@ -52,6 +52,8 @@ export function OpeningTutorPanel({ fen }: OpeningTutorPanelProps) {
         return 'text-amber-600 dark:text-amber-400 bg-amber-500/[0.08] border-amber-500/20'
       case 'alert':
         return 'text-destructive bg-destructive/[0.08] border-destructive/20'
+      case 'open':
+        return 'text-foreground bg-muted border-border'
     }
   }
 
@@ -161,7 +163,9 @@ export function OpeningTutorPanel({ fen }: OpeningTutorPanelProps) {
         <div className="rounded-xl bg-muted/40 p-3.5 border border-border/40 mb-5 flex items-start gap-2.5 text-xs text-muted-foreground">
           <Info className="size-4 shrink-0 text-muted-foreground mt-0.5" />
           <p className="leading-relaxed">
-            Keine katalogisierte Standard-Eröffnung erkannt (freie Stellung oder Übergang ins Mittelspiel). Der Prinzipien-Check unten analysiert die Stimmigkeit der Position für {report.turnLabel}.
+            {report.notStarted
+              ? `${report.turnLabel} steht noch in der Ausgangsaufstellung. Der Prinzipien-Check unten zeigt, worauf es in den ersten Zügen ankommt.`
+              : `Keine katalogisierte Standard-Eröffnung erkannt (freie Stellung oder Übergang ins Mittelspiel). Der Prinzipien-Check unten analysiert die Stimmigkeit der Position für ${report.turnLabel}.`}
           </p>
         </div>
       )}
@@ -176,7 +180,7 @@ export function OpeningTutorPanel({ fen }: OpeningTutorPanelProps) {
                 Stimmigkeit ({report.turnLabel})
               </span>
               <span className="text-lg font-bold font-display text-foreground">
-                {report.overallScore}% Übereinstimmung
+                {report.notStarted ? 'Noch offen' : `${report.overallScore}% Übereinstimmung`}
               </span>
             </div>
             <div className="text-right">
@@ -186,19 +190,21 @@ export function OpeningTutorPanel({ fen }: OpeningTutorPanelProps) {
             </div>
           </div>
 
-          {/* Balken */}
-          <div className="w-full bg-muted rounded-full h-2 overflow-hidden">
-            <div
-              className={`h-full transition-all duration-500 rounded-full ${
-                report.overallScore >= 70
-                  ? 'bg-primary'
-                  : report.overallScore >= 45
-                  ? 'bg-amber-500'
-                  : 'bg-destructive'
-              }`}
-              style={{ width: `${Math.max(5, report.overallScore)}%` }}
-            />
-          </div>
+          {/* Balken (ohne Note kein Balken) */}
+          {!report.notStarted && (
+            <div className="w-full bg-muted rounded-full h-2 overflow-hidden">
+              <div
+                className={`h-full transition-all duration-500 rounded-full ${
+                  report.overallScore >= 70
+                    ? 'bg-primary'
+                    : report.overallScore >= 45
+                    ? 'bg-amber-500'
+                    : 'bg-destructive'
+                }`}
+                style={{ width: `${Math.max(5, report.overallScore)}%` }}
+              />
+            </div>
+          )}
 
           {/* Tipp des Lotsen */}
           <div className="flex items-start gap-2 pt-1 text-xs text-foreground leading-relaxed">
