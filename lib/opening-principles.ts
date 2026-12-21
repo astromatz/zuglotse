@@ -21,7 +21,8 @@ export interface PrincipleEvaluation {
 }
 
 export interface OpeningPrinciplesReport {
-  notStarted: boolean // Seite steht noch in der Ausgangsaufstellung: keine Note anzeigen
+  notStarted: boolean // Seite steht noch in der Ausgangsaufstellung: nichts zu bewerten
+  showScore: boolean // Gesamtnote erst ab drei bewegten Figuren oder Bauern anzeigen
   isOpeningPhase: boolean
   gamePhase: 'opening' | 'middleGame' | 'endgame'
   gamePhaseLabel: string
@@ -731,6 +732,7 @@ export function evaluatePrinciplesForSide(fen: string, side: 'w' | 'b'): Opening
   if (hasNotStarted(chess, side)) {
     return {
       notStarted: true,
+      showScore: false,
       isOpeningPhase,
       gamePhase,
       gamePhaseLabel,
@@ -1028,6 +1030,9 @@ export function evaluatePrinciplesForSide(fen: string, side: 'w' | 'b'): Opening
     centerScore * 0.3 + devScore * 0.3 + kingScore * 0.3 + harmonyScore * 0.1
   )
 
+  // Entwicklung und Rochade brauchen mehrere Züge; vorher wäre die Note selbst nach 1. e4 niedrig.
+  const showScore = ownLeftHome >= 3
+
   // Prägnanter Lotsen-Tipp
   let lotseTip = 'Solide Eröffnungsbeherrschung. Plane den Übergang ins Mittelspiel mit konkreten Hebeln.'
   if (kingStatus === 'alert') {
@@ -1044,10 +1049,13 @@ export function evaluatePrinciplesForSide(fen: string, side: 'w' | 'b'): Opening
     lotseTip = 'Der ideale Moment für die Rochade: Sichere jetzt den König ab, um die Türme zu verbinden.'
   } else if (centerStatus === 'warning' && !flankCenterPawn && centerAttacksFriendly < 3) {
     lotseTip = 'Stärke als Nächstes dein Zentrum, zum Beispiel mit dem d- oder e-Bauern.'
+  } else if (!showScore) {
+    lotseTip = 'Entwickle als Nächstes Springer und Läufer und bereite die Rochade vor.'
   }
 
   return {
     notStarted: false,
+    showScore,
     isOpeningPhase,
     gamePhase,
     gamePhaseLabel,

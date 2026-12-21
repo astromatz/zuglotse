@@ -68,3 +68,13 @@ test('Zentralbauern werden unverändert bewertet', () => {
   assert.equal(after('e4 a6 d4').whitePrinciples.center.badge, 'Hervorragend ✅')
   assert.equal(after('c4').whitePrinciples.center.badge, 'Umkämpft ⚠️')
 })
+
+test('Die Gesamtnote erscheint erst ab drei bewegten Figuren oder Bauern', () => {
+  assert.equal(after('e4').whitePrinciples.showScore, false)
+  assert.equal(after('e4').blackPrinciples.showScore, false)
+  assert.equal(after('e4 e5 Nf3').whitePrinciples.showScore, false)
+  assert.match(after('e4').whitePrinciples.lotseTip, /^Entwickle als Nächstes/)
+  const italian = after('e4 e5 Nf3 Nc6 Bc4')
+  assert.equal(italian.whitePrinciples.showScore, true)
+  assert.equal(italian.blackPrinciples.showScore, false)
+})
