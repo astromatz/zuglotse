@@ -21,7 +21,8 @@ export interface PrincipleEvaluation {
 }
 
 export interface OpeningPrinciplesReport {
-  notStarted: boolean // Seite steht noch in der Ausgangsaufstellung: keine Note anzeigen
+  notStarted: boolean // Seite steht noch in der Ausgangsaufstellung: nichts zu bewerten
+  showScore: boolean // Gesamtnote erst ab drei bewegten Figuren oder Bauern anzeigen
   isOpeningPhase: boolean
   gamePhase: 'opening' | 'middleGame' | 'endgame'
   gamePhaseLabel: string
@@ -731,6 +732,7 @@ export function evaluatePrinciplesForSide(fen: string, side: 'w' | 'b'): Opening
   if (hasNotStarted(chess, side)) {
     return {
       notStarted: true,
+      showScore: false,
       isOpeningPhase,
       gamePhase,
       gamePhaseLabel,
@@ -773,6 +775,13 @@ export function evaluatePrinciplesForSide(fen: string, side: 'w' | 'b'): Opening
   let centerScore = friendlyPawnsInCenter.length * 30 + (flankCenterPawn ? 15 : 0) + Math.min(40, centerAttacksFriendly * 8)
   centerScore = Math.min(100, Math.max(10, centerScore))
 
+  // Nach ein, zwei Zügen ist ein fehlender Zentralbauer noch kein Mangel – es sei denn, der Gegner ist schon weiter.
+  const ownLeftHome = countLeftHome(chess, side)
+  const justStarted = ownLeftHome <= 2 && countLeftHome(chess, isWhite ? 'b' : 'w') - ownLeftHome <= 1
+  // Mindestens ein Zentralfeld wird angegriffen. Ein einziger Angriff reicht später nicht gegen ein volles Bauernzentrum.
+  const touchesCenter =
+    centerAttacksFriendly >= 2 || (centerAttacksFriendly === 1 && (justStarted || enemyPawnsInCenter.length < 2))
+
   let centerStatus: 'good' | 'warning' | 'alert' = 'good'
   let centerBadge = 'Stark ✅'
   let centerSummary = ''
@@ -793,10 +802,20 @@ export function evaluatePrinciplesForSide(fen: string, side: 'w' | 'b'): Opening
     centerBadge = 'Umkämpft ⚠️'
     centerSummary = 'Zentrum wird von den Flanken aus mit Figuren attackiert.'
     centerDetails.push('Kein eigener Bauer direkt im Zentrum, aber spürbare Figurenkraft auf den Zentralfeldern.')
+  } else if (touchesCenter) {
+    centerStatus = 'warning'
+    centerBadge = 'Ausbaufähig ⚠️'
+    centerSummary = 'Das Zentrum wird angegriffen, aber noch nicht mit einem Bauern besetzt.'
+    centerDetails.push('Ein guter Anfang – ein Bauer im Zentrum würde den Einfluss festigen.')
+  } else if (justStarted) {
+    centerStatus = 'warning'
+    centerBadge = 'Noch gering ⚠️'
+    centerSummary = 'Noch kein Einfluss im Zentrum – besetze oder greife es bald an.'
+    centerDetails.push('In den ersten Zügen ist das kein Nachteil, solange das Zentrum bald folgt.')
   } else {
     centerStatus = 'alert'
     centerBadge = 'Schwach ❌'
-    centerSummary = 'Kein Einfluss im Zentrum – der Gegner hat zu viel Freiraum.'
+    centerSummary = `${centerAttacksFriendly > 0 ? 'Wenig' : 'Kein'} Einfluss im Zentrum – der Gegner hat zu viel Freiraum.`
     centerDetails.push('Dringend einen Hebel wie e4/d4 (Weiß) bzw. e5/d5/c5 (Schwarz) anstreben.')
   }
 
@@ -1011,6 +1030,9 @@ export function evaluatePrinciplesForSide(fen: string, side: 'w' | 'b'): Opening
     centerScore * 0.3 + devScore * 0.3 + kingScore * 0.3 + harmonyScore * 0.1
   )
 
+  // Entwicklung und Rochade brauchen mehrere Züge; vorher wäre die Note selbst nach 1. e4 niedrig.
+  const showScore = ownLeftHome >= 3
+
   // Prägnanter Lotsen-Tipp
   let lotseTip = 'Solide Eröffnungsbeherrschung. Plane den Übergang ins Mittelspiel mit konkreten Hebeln.'
   if (kingStatus === 'alert') {
@@ -1025,10 +1047,15 @@ export function evaluatePrinciplesForSide(fen: string, side: 'w' | 'b'): Opening
     lotseTip = 'Kämpfe mit einem Gegenstoß im Zentrum um Raum, um dich nicht einengen zu lassen.'
   } else if (kingStatus === 'warning' && developedMinors >= 2) {
     lotseTip = 'Der ideale Moment für die Rochade: Sichere jetzt den König ab, um die Türme zu verbinden.'
+  } else if (centerStatus === 'warning' && !flankCenterPawn && centerAttacksFriendly < 3) {
+    lotseTip = 'Stärke als Nächstes dein Zentrum, zum Beispiel mit dem d- oder e-Bauern.'
+  } else if (!showScore) {
+    lotseTip = 'Entwickle als Nächstes Springer und Läufer und bereite die Rochade vor.'
   }
 
   return {
     notStarted: false,
+    showScore,
     isOpeningPhase,
     gamePhase,
     gamePhaseLabel,

@@ -180,7 +180,11 @@ export function OpeningTutorPanel({ fen }: OpeningTutorPanelProps) {
                 Stimmigkeit ({report.turnLabel})
               </span>
               <span className="text-lg font-bold font-display text-foreground">
-                {report.notStarted ? 'Noch offen' : `${report.overallScore}% Übereinstimmung`}
+                {report.notStarted
+                  ? 'Noch offen'
+                  : report.showScore
+                  ? `${report.overallScore}% Übereinstimmung`
+                  : 'Eröffnung läuft'}
               </span>
             </div>
             <div className="text-right">
@@ -191,7 +195,7 @@ export function OpeningTutorPanel({ fen }: OpeningTutorPanelProps) {
           </div>
 
           {/* Balken (ohne Note kein Balken) */}
-          {!report.notStarted && (
+          {report.showScore && (
             <div className="w-full bg-muted rounded-full h-2 overflow-hidden">
               <div
                 className={`h-full transition-all duration-500 rounded-full ${
