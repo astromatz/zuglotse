@@ -12,7 +12,7 @@ export interface OpeningData {
 }
 
 export interface PrincipleEvaluation {
-  status: 'good' | 'warning' | 'alert'
+  status: 'good' | 'warning' | 'alert' | 'open' // 'open': noch nichts zu bewerten
   title: string
   score: number // 0 bis 100
   badge: string // z. B. 'Vorbildlich ✅' | 'Ausbaufähig ⚠️' | 'Kritisch ❌'
@@ -21,6 +21,7 @@ export interface PrincipleEvaluation {
 }
 
 export interface OpeningPrinciplesReport {
+  notStarted: boolean // Seite steht noch in der Ausgangsaufstellung: keine Note anzeigen
   isOpeningPhase: boolean
   gamePhase: 'opening' | 'middleGame' | 'endgame'
   gamePhaseLabel: string
@@ -664,6 +665,38 @@ export function detectOpening(fen: string): OpeningData | null {
 
 const CENTER_SQUARES: Square[] = ['d4', 'e4', 'd5', 'e5']
 
+const HOME_PIECES = ['r', 'n', 'b', 'q', 'k', 'b', 'n', 'r']
+
+/** Zählt, wie viele der 16 Ausgangsfelder einer Seite nicht mehr mit der ursprünglichen Figur besetzt sind. */
+function countLeftHome(chess: Chess, side: 'w' | 'b'): number {
+  const [pieceRank, pawnRank] = side === 'w' ? ['1', '2'] : ['8', '7']
+  let left = 0
+  for (const [i, file] of [...'abcdefgh'].entries()) {
+    const piece = chess.get(`${file}${pieceRank}` as Square)
+    const pawn = chess.get(`${file}${pawnRank}` as Square)
+    if (piece?.type !== HOME_PIECES[i] || piece.color !== side) left++
+    if (pawn?.type !== 'p' || pawn.color !== side) left++
+  }
+  return left
+}
+
+/**
+ * Noch nichts zu bewerten: Die Seite steht komplett in der Ausgangsaufstellung und der Gegner hat
+ * höchstens eine Figur bewegt. Die Zugnummer taugt dafür nicht, das Arbeitsbrett führt sie nicht mit.
+ */
+function hasNotStarted(chess: Chess, side: 'w' | 'b'): boolean {
+  return countLeftHome(chess, side) === 0 && countLeftHome(chess, side === 'w' ? 'b' : 'w') <= 1
+}
+
+const openPrinciple = (title: string, summary: string): PrincipleEvaluation => ({
+  status: 'open',
+  title,
+  score: 0,
+  badge: 'Noch offen',
+  summary,
+  details: ['Bewertet wird, sobald diese Seite ihre ersten Figuren bewegt hat.'],
+})
+
 export function evaluatePrinciplesForSide(fen: string, side: 'w' | 'b'): OpeningPrinciplesReport {
   const chess = new Chess(fen)
   const isWhite = side === 'w'
@@ -694,6 +727,23 @@ export function evaluatePrinciplesForSide(fen: string, side: 'w' | 'b'): Opening
   }
 
   const isOpeningPhase = gamePhase === 'opening'
+
+  if (hasNotStarted(chess, side)) {
+    return {
+      notStarted: true,
+      isOpeningPhase,
+      gamePhase,
+      gamePhaseLabel,
+      overallScore: 0,
+      lotseTip: 'Besetze zuerst das Zentrum mit einem Bauern und entwickle dann Springer und Läufer.',
+      turn: side,
+      turnLabel,
+      center: openPrinciple('Zentrumskontrolle', 'Ziel: das Zentrum früh mit Bauern besetzen oder angreifen.'),
+      development: openPrinciple('Figurenentwicklung', 'Ziel: Springer und Läufer zügig ins Spiel bringen.'),
+      kingSafety: openPrinciple('Königssicherheit & Rochade', 'Ziel: früh rochieren und den König sichern.'),
+      harmony: openPrinciple('Figurenharmonie', 'Ziel: Figuren so stellen, dass sie sich unterstützen.'),
+    }
+  }
 
   // -------------------------------------------------------------------------
   // A. ZENTRUMSKONTROLLE
@@ -978,6 +1028,7 @@ export function evaluatePrinciplesForSide(fen: string, side: 'w' | 'b'): Opening
   }
 
   return {
+    notStarted: false,
     isOpeningPhase,
     gamePhase,
     gamePhaseLabel,
